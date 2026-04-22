@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Antigravity Agent — Simulador de Crédito</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/vue/3.4.21/vue.global.prod.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400;500&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #0a0d12;
+      --surface: #111620;
+      --surface2: #161d2a;
+      --border: #1e2d42;
+      --accent: #00e5a0;
+      --accent2: #0077ff;
+      --warn: #ff6b35;
+      --gold: #f5c842;
+      --text: #e8edf5;
+      --muted: #5a6a80;
+      --mono: 'DM Mono', monospace;
+      --sans: 'Syne', sans-serif;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: var(--bg); color: var(--text); font-family: var(--sans); min-height: 100vh; overflow-x: hidden; }
+    body::before {
+      content: '';
+      position: fixed; inset: 0;
+      background-image: linear-gradient(rgba(0,229,160,0.03) 1px,transparent 1px),linear-gradient(90deg,rgba(0,229,160,0.03) 1px,transparent 1px);
+      background-size: 40px 40px; pointer-events: none; z-index: 0;
+    }
+    .app { position: relative; z-index: 1; max-width: 1500px; margin: 0 auto; padding: 2rem; }
+
+    /* Header */
+    header { display: flex; align-items: flex-end; gap: 1.5rem; margin-bottom: 2.5rem; padding-bottom: 1.5rem; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
+    .logo-mark { width: 48px; height: 48px; background: var(--accent); clip-path: polygon(50% 0%,100% 25%,100% 75%,50% 100%,0% 75%,0% 25%); display: flex; align-items: center; justify-content: center; flex-shrink: 0; animation: pulse-hex 3s ease-in-out infinite; }
+    @keyframes pulse-hex { 0%,100%{box-shadow:0 0 0 0 rgba(0,229,160,0.4);}50%{box-shadow:0 0 20px 8px rgba(0,229,160,0.15);} }
+    .logo-inner { width: 20px; height: 20px; background: var(--bg); clip-path: polygon(50% 0%,100% 25%,100% 75%,50% 100%,0% 75%,0% 25%); }
+    .brand h1 { font-size: 1.6rem; font-weight: 800; letter-spacing: -0.02em; line-height: 1; }
+    .brand h1 span { color: var(--accent); }
+    .brand p { font-size: 0.72rem; color: var(--muted); letter-spacing: 0.12em; text-transform: uppercase; margin-top: 0.25rem; font-family: var(--mono); }
+    .header-meta { margin-left: auto; text-align: right; font-family: var(--mono); font-size: 0.65rem; color: var(--muted); line-height: 1.8; }
+    .header-meta strong { color: var(--accent); }
+
+    /* Layout */
+    .grid-main { display: grid; grid-template-columns: 410px 1fr; gap: 1.5rem; align-items: start; }
+    @media(max-width:1100px){.grid-main{grid-template-columns:1fr;}}
+
+    /* Card */
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; margin-bottom: 1rem; }
+    .card-header { padding: 0.85rem 1.25rem; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 0.6rem; }
+    .tag { font-family: var(--mono); font-size: 0.58rem; letter-spacing: 0.15em; color: var(--accent); background: rgba(0,229,160,0.08); border: 1px solid rgba(0,229,160,0.2); padding: 0.18rem 0.45rem; border-radius: 4px; text-transform: uppercase; white-space: nowrap; }
+    .tag.warn { color:var(--warn); background:rgba(255,107,53,0.08); border-color:rgba(255,107,53,0.2); }
+    .tag.gold { color:var(--gold); background:rgba(245,200,66,0.08); border-color:rgba(245,200,66,0.2); }
+    .card-header h2 { font-size: 0.82rem; font-weight: 600; letter-spacing: 0.02em; }
+    .card-body { padding: 1.1rem 1.25rem; }
+
+    /* Inputs */
+    .field { margin-bottom: 0.85rem; }
+    .field label { display: block; font-family: var(--mono); font-size: 0.6rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); margin-bottom: 0.32rem; }
+    .field label em { color: var(--accent); font-style: normal; }
+    .input-wrap { position: relative; }
+    .input-prefix { position: absolute; left: 0.75rem; top: 50%; transform: translateY(-50%); font-family: var(--mono); font-size: 0.72rem; color: var(--muted); pointer-events: none; }
+    .input-suffix { position: absolute; right: 0.75rem; top: 50%; transform: translateY(-50%); font-family: var(--mono); font-size: 0.72rem; color: var(--muted); pointer-events: none; }
+    input[type="number"] { width: 100%; background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; padding: 0.58rem 0.75rem; font-family: var(--mono); font-size: 0.8rem; color: var(--text); outline: none; transition: border-color 0.2s; -moz-appearance: textfield; }
+    input[type="number"]::-webkit-outer-spin-button,input[type="number"]::-webkit-inner-spin-button{-webkit-appearance:none;}
+    input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(0,229,160,0.07); }
+    .has-prefix input { padding-left: 1.8rem; }
+    .has-suffix input { padding-right: 2.2rem; }
+    .rate-info { margin-top: 0.28rem; font-family: var(--mono); font-size: 0.6rem; color: var(--muted); }
+    .rate-info span { color: var(--accent2); }
+    .fee-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.4rem 0.75rem; }
+    .section-label { font-family: var(--mono); font-size: 0.58rem; letter-spacing: 0.15em; text-transform: uppercase; color: var(--muted); margin-bottom: 0.7rem; padding-bottom: 0.35rem; border-bottom: 1px solid var(--border); }
+
+    /* Breakdown */
+    .breakdown { background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; margin-bottom: 0.9rem; }
+    .breakdown-row { display: flex; justify-content: space-between; align-items: center; padding: 0.42rem 0.85rem; font-family: var(--mono); font-size: 0.68rem; border-bottom: 1px solid rgba(30,45,66,0.6); }
+    .breakdown-row:last-child { border-bottom: none; }
+    .breakdown-row.sub-total { background: rgba(255,255,255,0.02); }
+    .breakdown-row.benefit { background: rgba(0,119,255,0.05); }
+    .breakdown-row.net { background: rgba(0,229,160,0.07); border-top: 1px solid rgba(0,229,160,0.25); }
+    .br-label { color: var(--muted); }
+    .br-val { font-weight: 500; }
+    .br-val.cap { color: var(--accent2); }
+    .br-val.int { color: var(--warn); }
+    .br-val.seg { color: var(--gold); }
+    .br-val.ben { color: var(--accent2); }
+    .br-val.tot { color: var(--text); }
+    .br-val.net { color: var(--accent); font-size: 0.82rem; }
+
+    /* KPI */
+    .kpi-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.55rem; margin-bottom: 0.85rem; }
+    .kpi { background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; padding: 0.72rem; }
+    .kpi.accent{border-color:rgba(0,229,160,0.3);background:rgba(0,229,160,0.04);}
+    .kpi.warn  {border-color:rgba(255,107,53,0.3);background:rgba(255,107,53,0.04);}
+    .kpi.info  {border-color:rgba(0,119,255,0.3); background:rgba(0,119,255,0.04);}
+    .kpi.gold  {border-color:rgba(245,200,66,0.3);background:rgba(245,200,66,0.04);}
+    .kpi-label { font-family: var(--mono); font-size: 0.58rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); margin-bottom: 0.28rem; }
+    .kpi-value { font-family: var(--mono); font-size: 0.88rem; font-weight: 500; color: var(--text); line-height: 1; }
+    .kpi.accent .kpi-value{color:var(--accent);}
+    .kpi.warn   .kpi-value{color:var(--warn);}
+    .kpi.info   .kpi-value{color:var(--accent2);}
+    .kpi.gold   .kpi-value{color:var(--gold);}
+    .kpi-sub { font-family: var(--mono); font-size: 0.57rem; color: var(--muted); margin-top: 0.18rem; }
+
+    /* Toggle */
+    .toggle-group { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; margin-bottom: 0.9rem; }
+    .toggle-btn { padding: 0.55rem 0.4rem; border-radius: 8px; border: 1px solid var(--border); background: var(--surface2); color: var(--muted); font-family: var(--mono); font-size: 0.62rem; cursor: pointer; transition: all 0.18s; text-align: center; line-height: 1.4; }
+    .toggle-btn:hover{border-color:var(--accent);color:var(--text);}
+    .toggle-btn.active{background:rgba(0,229,160,0.08);border-color:var(--accent);color:var(--accent);}
+
+    /* Savings */
+    .savings-banner { background: linear-gradient(135deg,rgba(0,229,160,0.1),rgba(0,119,255,0.07)); border: 1px solid rgba(0,229,160,0.25); border-radius: 10px; padding: 0.9rem 1rem; display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.9rem; gap: 1rem; }
+    .sb-label { font-family: var(--mono); font-size: 0.62rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--accent); }
+    .sb-sub { font-family: var(--mono); font-size: 0.62rem; color: var(--muted); margin-top: 0.18rem; }
+    .sb-value { font-family: var(--mono); font-size: 1.2rem; font-weight: 500; color: var(--accent); }
+
+    /* Bars */
+    .comp-row { margin-bottom: 0.6rem; }
+    .comp-header { display: flex; justify-content: space-between; font-family: var(--mono); font-size: 0.6rem; color: var(--muted); margin-bottom: 0.22rem; }
+    .comp-header .val{color:var(--text);}
+    .bar-track { height: 5px; background: var(--surface2); border-radius: 3px; overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 3px; transition: width 0.6s cubic-bezier(0.4,0,0.2,1); }
+    .bar-original{background:var(--warn);}
+    .bar-new{background:var(--accent);}
+
+    /* Note */
+    .note { font-family: var(--mono); font-size: 0.59rem; color: var(--muted); padding: 0.45rem 0.7rem; background: var(--surface2); border-left: 2px solid var(--accent2); border-radius: 0 6px 6px 0; line-height: 1.6; }
+    .no-extra { text-align: center; padding: 1.5rem; color: var(--muted); font-family: var(--mono); font-size: 0.72rem; }
+
+    /* Table */
+    .table-wrap { overflow-x: auto; max-height: 620px; overflow-y: auto; }
+    .table-wrap::-webkit-scrollbar{width:4px;height:4px;}
+    .table-wrap::-webkit-scrollbar-track{background:var(--surface2);}
+    .table-wrap::-webkit-scrollbar-thumb{background:var(--border);border-radius:4px;}
+    table { width: 100%; border-collapse: collapse; font-family: var(--mono); font-size: 0.67rem; }
+    thead { position: sticky; top: 0; z-index: 2; }
+    th { background: var(--surface2); padding: 0.52rem 0.65rem; text-align: right; font-size: 0.56rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); border-bottom: 1px solid var(--border); white-space: nowrap; }
+    th:first-child{text-align:center;}
+    td { padding: 0.42rem 0.65rem; text-align: right; border-bottom: 1px solid rgba(30,45,66,0.4); white-space: nowrap; }
+    td:first-child{text-align:center;color:var(--muted);}
+    tr:hover td{background:rgba(255,255,255,0.015);}
+    .td-neto     { color:var(--accent); font-weight:500; }
+    .td-principal{ color:var(--accent2); }
+    .td-interes  { color:var(--warn); }
+    .td-segvida  { color:var(--gold); }
+    .td-seginca  { color:#c084fc; }
+    .td-beneficio{ color:var(--accent2); }
+    .td-saldo    { color:var(--text); }
+    tr.extra-row td{background:rgba(0,229,160,0.05)!important;}
+
+    /* Pagination */
+    .pagination { display: flex; align-items: center; justify-content: space-between; padding: 0.6rem 1.25rem; border-top: 1px solid var(--border); }
+    .pagination span{font-family:var(--mono);font-size:0.6rem;color:var(--muted);}
+    .page-btns{display:flex;gap:0.4rem;}
+    .page-btn { padding: 0.28rem 0.55rem; background: var(--surface2); border: 1px solid var(--border); border-radius: 6px; color: var(--muted); font-family: var(--mono); font-size: 0.6rem; cursor: pointer; transition: all 0.15s; }
+    .page-btn:hover:not(:disabled){border-color:var(--accent);color:var(--accent);}
+    .page-btn:disabled{opacity:0.3;cursor:not-allowed;}
+
+    .fade-in{animation:fadeIn 0.35s ease;}
+    @keyframes fadeIn{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:translateY(0);}}
+    .divider{height:1px;background:var(--border);margin:0.85rem 0;}
+  </style>
+</head>
+<body>
+<div id="app">
+  <div class="app">
+
+    <header>
+      <div class="logo-mark"><div class="logo-inner"></div></div>
+      <div class="brand">
+        <h1>Antigravity <span>Agent</span></h1>
+        <p>Motor de Amortización · Banco de Bogotá</p>
+      </div>
+      <div class="header-meta">
+        <div>Titular: <strong>ANDRÉS MAURICIO TRIANA SÁNCHEZ</strong></div>
+        <div>Corte: 14/04/2026 &nbsp;·&nbsp; Límite pago: 29/04/2026</div>
+        <div>Crédito <strong>00856138082</strong> &nbsp;·&nbsp; Cuota 35 / 240</div>
+        <div>Valor a pagar extracto: <strong>$932,889</strong></div>
+      </div>
+    </header>
+
+    <div class="grid-main">
+      <!-- ════ LEFT ════ -->
+      <div>
+
+        <!-- Parámetros base -->
+        <div class="card">
+          <div class="card-header"><span class="tag">Base</span><h2>Parámetros del Crédito</h2></div>
+          <div class="card-body">
+            <div class="field">
+              <label><em>P</em> — Saldo Capital actual (extracto)</label>
+              <div class="input-wrap has-prefix">
+                <span class="input-prefix">$</span>
+                <input type="number" v-model.number="capital" min="0" step="1000" />
+              </div>
+            </div>
+            <div class="fee-grid">
+              <div class="field">
+                <label><em>i</em> Tasa Cobrada E.A.</label>
+                <div class="input-wrap has-suffix">
+                  <input type="number" v-model.number="teaInput" min="0.01" max="100" step="0.01" />
+                  <span class="input-suffix">%</span>
+                </div>
+                <div class="rate-info">i<sub>mv</sub> = <span>{{ (imv*100).toFixed(6) }}%</span></div>
+              </div>
+              <div class="field">
+                <label><em>i</em> Tasa Pactada E.A.</label>
+                <div class="input-wrap has-suffix">
+                  <input type="number" v-model.number="teaPactada" min="0.01" max="100" step="0.01" />
+                  <span class="input-suffix">%</span>
+                </div>
+                <div class="rate-info">i<sub>mv</sub> = <span>{{ (imvPactada*100).toFixed(6) }}%</span></div>
+              </div>
+              <div class="field">
+                <label><em>n</em> Cuotas restantes</label>
+                <div class="input-wrap has-suffix">
+                  <input type="number" v-model.number="plazo" min="1" max="600" step="1" />
+                  <span class="input-suffix">m</span>
+                </div>
+                <div class="rate-info">≈ {{ (plazo/12).toFixed(1) }} años</div>
+              </div>
+              <div class="field">
+                <label>Plazo total original</label>
+                <div class="input-wrap has-suffix">
+                  <input type="number" v-model.number="plazoTotal" min="1" max="600" step="1" />
+                  <span class="input-suffix">m</span>
+                </div>
+                <div class="rate-info">Cuota {{ plazoTotal - plazo }} de {{ plazoTotal }}</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Seguros y beneficio -->
+        <div class="card">
+          <div class="card-header"><span class="tag gold">Cargos</span><h2>Seguros, Beneficio y Otros</h2></div>
+          <div class="card-body">
+            <div class="section-label">Componentes fijos mensuales — del extracto</div>
+            <div class="fee-grid">
+              <div class="field">
+                <label>Seguro de Vida</label>
+                <div class="input-wrap has-prefix">
+                  <span class="input-prefix">$</span>
+                  <input type="number" v-model.number="segVida" min="0" step="100" />
+                </div>
+              </div>
+              <div class="field">
+                <label>Seg. Incendio / Terremoto</label>
+                <div class="input-wrap has-prefix">
+                  <span class="input-prefix">$</span>
+                  <input type="number" v-model.number="segIncendio" min="0" step="100" />
+                </div>
+              </div>
+              <div class="field">
+                <label>Seguros Voluntarios</label>
+                <div class="input-wrap has-prefix">
+                  <span class="input-prefix">$</span>
+                  <input type="number" v-model.number="segVoluntario" min="0" step="100" />
+                </div>
+              </div>
+              <div class="field">
+                <label>Fondo Nal. Garantías</label>
+                <div class="input-wrap has-prefix">
+                  <span class="input-prefix">$</span>
+                  <input type="number" v-model.number="fng" min="0" step="100" />
+                </div>
+              </div>
+              <div class="field">
+                <label>Otros Conceptos</label>
+                <div class="input-wrap has-prefix">
+                  <span class="input-prefix">$</span>
+                  <input type="number" v-model.number="otros" min="0" step="100" />
+                </div>
+              </div>
+              <div class="field">
+                <label>Valor Beneficio (−)</label>
+                <div class="input-wrap has-prefix">
+                  <span class="input-prefix">$</span>
+                  <input type="number" v-model.number="beneficio" min="0" step="1000" />
+                </div>
+              </div>
+            </div>
+
+            <div class="section-label" style="margin-top:0.6rem">Composición cuota mensual calculada</div>
+            <div class="breakdown">
+              <div class="breakdown-row"><span class="br-label">+ Capital (amortización)</span><span class="br-val cap">{{ fmt(cuota1Capital) }}</span></div>
+              <div class="breakdown-row"><span class="br-label">+ Intereses Corrientes</span><span class="br-val int">{{ fmt(cuota1Interes) }}</span></div>
+              <div class="breakdown-row"><span class="br-label">+ Seguro de Vida</span><span class="br-val seg">{{ fmt(segVida) }}</span></div>
+              <div class="breakdown-row"><span class="br-label">+ Seg. Incendio / Terremoto</span><span class="br-val seg">{{ fmt(segIncendio) }}</span></div>
+              <div class="breakdown-row" v-if="segVoluntario>0"><span class="br-label">+ Seguros Voluntarios</span><span class="br-val seg">{{ fmt(segVoluntario) }}</span></div>
+              <div class="breakdown-row" v-if="fng>0"><span class="br-label">+ Fondo Nal. Garantías</span><span class="br-val seg">{{ fmt(fng) }}</span></div>
+              <div class="breakdown-row" v-if="otros>0"><span class="br-label">+ Otros Conceptos</span><span class="br-val seg">{{ fmt(otros) }}</span></div>
+              <div class="breakdown-row sub-total"><span class="br-label">= Valor Total Bruto</span><span class="br-val tot">{{ fmt(valorTotalBruto) }}</span></div>
+              <div class="breakdown-row benefit"><span class="br-label">− Valor Beneficio (FRECH)</span><span class="br-val ben">{{ fmt(beneficio) }}</span></div>
+              <div class="breakdown-row net"><span class="br-label"><strong>= TOTAL A PAGAR</strong></span><span class="br-val net">{{ fmt(cuotaNeta) }}</span></div>
+            </div>
+            <div class="note">
+              Intereses: saldo × i<sub>mv</sub> cobrada ({{ teaInput }}% E.A.).<br>
+              Beneficio FRECH: subsidio de tasa que reduce la cuota mes a mes.
+            </div>
+          </div>
+        </div>
+
+        <!-- KPIs base -->
+        <div class="card">
+          <div class="card-header"><span class="tag">Escenario Base</span><h2>Proyección sin Abono</h2></div>
+          <div class="card-body">
+            <div class="kpi-grid">
+              <div class="kpi">
+                <div class="kpi-label">Cuota Neta Mensual</div>
+                <div class="kpi-value">{{ fmt(cuotaNeta) }}</div>
+                <div class="kpi-sub">capital + int. + seguros − beneficio</div>
+              </div>
+              <div class="kpi warn">
+                <div class="kpi-label">Total Intereses</div>
+                <div class="kpi-value">{{ fmt(totalInteresesBase) }}</div>
+                <div class="kpi-sub">{{ plazo }} cuotas restantes</div>
+              </div>
+              <div class="kpi gold">
+                <div class="kpi-label">Total Seguros</div>
+                <div class="kpi-value">{{ fmt(totalSegurosBase) }}</div>
+                <div class="kpi-sub">vida + incendio + otros</div>
+              </div>
+              <div class="kpi info">
+                <div class="kpi-label">Total a Pagar (neto)</div>
+                <div class="kpi-value">{{ fmt(totalPagadoBase) }}</div>
+                <div class="kpi-sub">descontando beneficios</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Abono -->
+        <div class="card">
+          <div class="card-header"><span class="tag warn">Simulación</span><h2>Abono Extraordinario a Capital</h2></div>
+          <div class="card-body">
+            <div class="field">
+              <label><em>A</em> — Valor del Abono</label>
+              <div class="input-wrap has-prefix">
+                <span class="input-prefix">$</span>
+                <input type="number" v-model.number="abono" min="0" step="100000" placeholder="0" />
+              </div>
+            </div>
+            <div class="section-label">Efecto del abono sobre el crédito</div>
+            <div class="toggle-group">
+              <button class="toggle-btn" :class="{active:modo==='cuota'}" @click="modo='cuota'">
+                Opción A<br/><strong>Reduce Cuota</strong><br/><span style="font-size:0.55rem;opacity:0.7">Mismo plazo ({{ plazo }} m)</span>
+              </button>
+              <button class="toggle-btn" :class="{active:modo==='plazo'}" @click="modo='plazo'">
+                Opción B<br/><strong>Reduce Plazo</strong><br/><span style="font-size:0.55rem;opacity:0.7">Misma cuota neta</span>
+              </button>
+            </div>
+
+            <template v-if="abono > 0">
+              <div class="kpi-grid fade-in">
+                <div class="kpi accent" v-if="modo==='cuota'">
+                  <div class="kpi-label">Nueva Cuota Neta</div>
+                  <div class="kpi-value">{{ fmt(cuotaNetaNueva) }}</div>
+                  <div class="kpi-sub">▼ {{ fmt(cuotaNeta - cuotaNetaNueva) }}/mes menos</div>
+                </div>
+                <div class="kpi accent" v-else>
+                  <div class="kpi-label">Nuevo Plazo</div>
+                  <div class="kpi-value">{{ plazoNuevo }} m</div>
+                  <div class="kpi-sub">▼ {{ plazo - plazoNuevo }} meses menos</div>
+                </div>
+                <div class="kpi accent">
+                  <div class="kpi-label">Ahorro Intereses</div>
+                  <div class="kpi-value">{{ fmt(ahorroIntereses) }}</div>
+                  <div class="kpi-sub">vs. escenario base</div>
+                </div>
+                <div class="kpi gold">
+                  <div class="kpi-label">Ahorro Seguros</div>
+                  <div class="kpi-value">{{ fmt(ahorroSeguros) }}</div>
+                  <div class="kpi-sub">meses eliminados × seg.</div>
+                </div>
+                <div class="kpi info">
+                  <div class="kpi-label">Ahorro Total Real</div>
+                  <div class="kpi-value">{{ fmt(ahorroTotal) }}</div>
+                  <div class="kpi-sub">intereses + seguros</div>
+                </div>
+              </div>
+
+              <div style="margin-bottom:0.85rem" class="fade-in">
+                <div class="comp-row">
+                  <div class="comp-header"><span>Intereses Base</span><span class="val">{{ fmt(totalInteresesBase) }}</span></div>
+                  <div class="bar-track"><div class="bar-fill bar-original" style="width:100%"></div></div>
+                </div>
+                <div class="comp-row">
+                  <div class="comp-header"><span>Intereses con Abono</span><span class="val">{{ fmt(totalInteresesNuevo) }}</span></div>
+                  <div class="bar-track"><div class="bar-fill bar-new" :style="{width:barPct+'%'}"></div></div>
+                </div>
+              </div>
+
+              <div class="savings-banner fade-in">
+                <div>
+                  <div class="sb-label">💰 Ahorro Real Total</div>
+                  <div class="sb-sub" v-if="modo==='plazo'">{{ plazo - plazoNuevo }} meses antes · Capital nuevo: {{ fmt(capitalConAbono) }}</div>
+                  <div class="sb-sub" v-else>Cuota reducida {{ fmt(cuotaNeta - cuotaNetaNueva) }}/mes · Capital nuevo: {{ fmt(capitalConAbono) }}</div>
+                </div>
+                <div class="sb-value">{{ fmt(ahorroTotal) }}</div>
+              </div>
+              <div class="note">
+                Abono directo a capital. Seguros son fijos por mes vigente.<br>
+                i<sub>mv</sub> cobrada = {{ (imv*100).toFixed(6) }}% · Beneficio fijo = {{ fmt(beneficio) }}/mes
+              </div>
+            </template>
+            <div v-else class="no-extra">Ingresa un abono para simular el impacto real</div>
+          </div>
+        </div>
+
+      </div><!-- /LEFT -->
+
+      <!-- ════ RIGHT: Table ════ -->
+      <div>
+        <div class="card" style="margin-bottom:0">
+          <div class="card-header">
+            <span class="tag">Tabla</span>
+            <h2>
+              Amortización Completa —
+              <span v-if="abono>0" style="color:var(--accent)">
+                {{ modo==='cuota' ? 'Opción A · Cuota Reducida' : 'Opción B · Plazo Reducido' }}
+              </span>
+              <span v-else style="color:var(--muted)">Escenario Base</span>
+            </h2>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th style="color:var(--accent)">Cuota Neta</th>
+                  <th style="color:var(--accent2)">Capital</th>
+                  <th style="color:var(--warn)">Interés</th>
+                  <th style="color:var(--gold)">Seg. Vida</th>
+                  <th style="color:#c084fc">Seg. Inc.</th>
+                  <th style="color:var(--accent2)">Beneficio</th>
+                  <th>Saldo Capital</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="row in pagedRows" :key="row.mes" :class="{'extra-row':row.esAbono}">
+                  <td>{{ row.mes }}</td>
+                  <td class="td-neto">{{ fmt(row.cuotaNeta) }}</td>
+                  <td class="td-principal">{{ fmt(row.principal) }}</td>
+                  <td class="td-interes">{{ fmt(row.interes) }}</td>
+                  <td class="td-segvida">{{ fmt(row.segVida) }}</td>
+                  <td class="td-seginca">{{ fmt(row.segIncendio) }}</td>
+                  <td class="td-beneficio">{{ fmt(row.beneficio) }}</td>
+                  <td class="td-saldo">{{ fmt(row.saldo) }}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="pagination">
+            <span>{{ tableRows.length }} cuotas · página {{ page }} / {{ totalPages }}</span>
+            <div class="page-btns">
+              <button class="page-btn" @click="page=1" :disabled="page===1">«</button>
+              <button class="page-btn" @click="page--" :disabled="page===1">‹</button>
+              <button class="page-btn" @click="page++" :disabled="page===totalPages">›</button>
+              <button class="page-btn" @click="page=totalPages" :disabled="page===totalPages">»</button>
+            </div>
+          </div>
+        </div>
+      </div><!-- /RIGHT -->
+    </div>
+  </div>
+</div>
+
+<script>
+const { createApp, ref, computed, watch } = Vue;
+
+createApp({
+  setup() {
+
+    // ── Inputs base ──────────────────────────────────
+    const capital    = ref(85468443.31);
+    const teaInput   = ref(10.85);   // tasa cobrada (con beneficio)
+    const teaPactada = ref(15.25);   // tasa nominal contrato
+    const plazo      = ref(205);     // cuotas restantes
+    const plazoTotal = ref(240);     // plazo total original
+
+    // ── Cargos fijos mensuales del extracto ──────────
+    const segVida       = ref(14726.85);
+    const segIncendio   = ref(27228.00);
+    const segVoluntario = ref(0);
+    const fng           = ref(0);
+    const otros         = ref(0);
+    const beneficio     = ref(280129.07);
+
+    // ── Abono ────────────────────────────────────────
+    const abono = ref(0);
+    const modo  = ref('cuota'); // 'cuota' | 'plazo'
+
+    // ── Tasas mensuales ───────────────────────────────
+    const imv        = computed(() => Math.pow(1 + teaInput.value   / 100, 1/12) - 1);
+    const imvPactada = computed(() => Math.pow(1 + teaPactada.value / 100, 1/12) - 1);
+
+    // ── Suma seguros mensuales ────────────────────────
+    const totalSegurosM = computed(() =>
+      segVida.value + segIncendio.value + segVoluntario.value + fng.value + otros.value
+    );
+
+    // ── Cuota financiera (capital + interés) ──────────
+    function calcCuota(P, i, n) {
+      if (n <= 0) return 0;
+      if (i === 0) return P / n;
+      return (P * i) / (1 - Math.pow(1 + i, -n));
+    }
+
+    const cuotaFinBase = computed(() => calcCuota(capital.value, imv.value, plazo.value));
+
+    // Desglose cuota 1 (referencia extracto)
+    const cuota1Interes = computed(() => capital.value * imv.value);
+    const cuota1Capital = computed(() => cuotaFinBase.value - cuota1Interes.value);
+
+    // Valor bruto y neto
+    const valorTotalBruto = computed(() => cuotaFinBase.value + totalSegurosM.value);
+    const cuotaNeta       = computed(() => valorTotalBruto.value - beneficio.value);
+
+    // ── Tabla de amortización ────────────────────────
+    function buildTable(P, i, n, cuotaFin) {
+      const rows = [];
+      let saldo = P;
+      const sv  = segVida.value;
+      const si  = segIncendio.value;
+      const sv2 = segVoluntario.value;
+      const f   = fng.value;
+      const ot  = otros.value;
+      const ben = beneficio.value;
+      for (let mes = 1; mes <= n; mes++) {
+        const interes    = saldo * i;
+        let   cuota      = cuotaFin;
+        if (mes === n) cuota = saldo + interes; // ajuste cierre
+        const principal  = cuota - interes;
+        saldo = Math.max(saldo - principal, 0);
+        const segTotal   = sv + si + sv2 + f + ot;
+        const cuotaNeta  = cuota + segTotal - ben;
+        rows.push({ mes, principal, interes, segVida: sv, segIncendio: si, beneficio: ben, cuotaNeta, saldo, esAbono: false });
+      }
+      return rows;
+    }
+
+    // ── Escenario base ───────────────────────────────
+    const baseRows = computed(() =>
+      buildTable(capital.value, imv.value, plazo.value, cuotaFinBase.value)
+    );
+
+    const totalInteresesBase = computed(() => baseRows.value.reduce((s,r) => s + r.interes, 0));
+    const totalSegurosBase   = computed(() => baseRows.value.reduce((s,r) => s + r.segVida + r.segIncendio, 0));
+    const totalPagadoBase    = computed(() => baseRows.value.reduce((s,r) => s + r.cuotaNeta, 0));
+
+    // ── Capital con abono ────────────────────────────
+    const capitalConAbono = computed(() => Math.max(capital.value - abono.value, 0));
+
+    // ── Opción A: Reduce Cuota ───────────────────────
+    const cuotaFinNueva  = computed(() => calcCuota(capitalConAbono.value, imv.value, plazo.value));
+    const cuotaNetaNueva = computed(() => cuotaFinNueva.value + totalSegurosM.value - beneficio.value);
+
+    // ── Opción B: Reduce Plazo ───────────────────────
+    const plazoNuevo = computed(() => {
+      const P = capitalConAbono.value;
+      const i = imv.value;
+      const R = cuotaFinBase.value;
+      if (P <= 0) return 0;
+      if (i === 0) return Math.ceil(P / R);
+      const n = -Math.log(1 - (P * i) / R) / Math.log(1 + i);
+      return Math.ceil(n);
+    });
+
+    // ── Tabla activa ────────────────────────────────
+    const tableRows = computed(() => {
+      if (!abono.value || abono.value <= 0) return baseRows.value;
+      if (modo.value === 'cuota')
+        return buildTable(capitalConAbono.value, imv.value, plazo.value, cuotaFinNueva.value);
+      return buildTable(capitalConAbono.value, imv.value, plazoNuevo.value, cuotaFinBase.value);
+    });
+
+    const totalInteresesNuevo = computed(() => tableRows.value.reduce((s,r) => s + r.interes, 0));
+    const totalSegurosNuevo   = computed(() => tableRows.value.reduce((s,r) => s + r.segVida + r.segIncendio, 0));
+
+    const ahorroIntereses = computed(() => totalInteresesBase.value - totalInteresesNuevo.value);
+    const ahorroSeguros   = computed(() => totalSegurosBase.value   - totalSegurosNuevo.value);
+    const ahorroTotal     = computed(() => ahorroIntereses.value + ahorroSeguros.value);
+
+    const barPct = computed(() =>
+      totalInteresesBase.value > 0
+        ? (totalInteresesNuevo.value / totalInteresesBase.value) * 100
+        : 0
+    );
+
+    // ── Paginación ───────────────────────────────────
+    const PAGE_SIZE  = 20;
+    const page       = ref(1);
+    const totalPages = computed(() => Math.max(1, Math.ceil(tableRows.value.length / PAGE_SIZE)));
+    const pagedRows  = computed(() => {
+      const s = (page.value - 1) * PAGE_SIZE;
+      return tableRows.value.slice(s, s + PAGE_SIZE);
+    });
+    watch(tableRows, () => { page.value = 1; });
+
+    // ── Formato COP ──────────────────────────────────
+    const fmt = v => new Intl.NumberFormat('es-CO', {
+      style: 'currency', currency: 'COP',
+      minimumFractionDigits: 0, maximumFractionDigits: 0
+    }).format(Math.round(v));
+
+    return {
+      capital, teaInput, teaPactada, plazo, plazoTotal,
+      segVida, segIncendio, segVoluntario, fng, otros, beneficio,
+      abono, modo, imv, imvPactada,
+      cuota1Interes, cuota1Capital,
+      valorTotalBruto, cuotaNeta,
+      cuotaFinBase, cuotaFinNueva, cuotaNetaNueva,
+      plazoNuevo, capitalConAbono,
+      totalInteresesBase, totalSegurosBase, totalPagadoBase,
+      totalInteresesNuevo, totalSegurosNuevo,
+      ahorroIntereses, ahorroSeguros, ahorroTotal, barPct,
+      tableRows, pagedRows, page, totalPages, fmt
+    };
+  }
+}).mount('#app');
+</script>
+</body>
+</html>
